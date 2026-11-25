@@ -6,8 +6,14 @@
 # ShinraShot Linux packaging
 
 Builds a `.deb` (Debian/Ubuntu) and an `.rpm` (RHEL/Fedora) from a
-self-contained `linux-x64` publish. This covers X11 and XWayland sessions;
-the native Wayland portal capture path is a later slice.
+self-contained `linux-x64` publish. This covers X11, XWayland, and native
+Wayland sessions.
+
+On Wayland, ShinraShot asks the desktop's own screenshot tool for a full-desktop
+frame and crops region selections from it: `spectacle` on KDE Plasma, `grim` on
+wlroots compositors, and `gnome-screenshot` on GNOME. Install one of those (KDE
+and GNOME ship theirs by default); without one, ShinraShot falls back to the
+X11/XWayland backend.
 
 ## Files
 

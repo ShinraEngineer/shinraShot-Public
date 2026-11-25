@@ -27,12 +27,16 @@ Requires:       libICE, libSM
 # Clipboard helpers: used at runtime to copy images (X11 / Wayland). Weak deps.
 Recommends:     xclip
 Recommends:     wl-clipboard
+# Native Wayland capture delegates the grab to the desktop's screenshot tool.
+Recommends:     spectacle
+Recommends:     grim
+Recommends:     gnome-screenshot
 
 %description
 ShinraShot is a cross-platform screenshot tool in the Greenshot/Flameshot vein:
 region and full-screen capture with a live magnifier, and an annotation editor
-(arrows, text, highlight, blur/pixelate, step counters). This build targets X11
-and XWayland sessions.
+(arrows, text, highlight, blur/pixelate, step counters). Supports X11, XWayland,
+and native Wayland (through spectacle, grim, or gnome-screenshot).
 
 %install
 rm -rf %{buildroot}

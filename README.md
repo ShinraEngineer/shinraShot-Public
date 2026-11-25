@@ -32,8 +32,9 @@ See **[ROADMAP.md](ROADMAP.md)** for the full feature-parity matrix and build or
 
 - **.NET 10** + **Avalonia UI 12** (cross-platform, single codebase).
 - Platform-specific screen capture / clipboard / global-hotkey code is isolated behind
-  interfaces in `ShinraShot.Core`; Windows uses Win32 (GDI/DXGI), Linux uses X11 and the
-  `xdg-desktop-portal` screenshot portal (with `grim` fallback on wlroots/Wayland).
+  interfaces in `ShinraShot.Core`; Windows uses Win32 (GDI/DXGI), Linux uses X11/XWayland
+  and native Wayland capture through the desktop's screenshot helper (`spectacle` on KDE,
+  `grim` on wlroots, `gnome-screenshot` on GNOME).
 
 ## Layout
 

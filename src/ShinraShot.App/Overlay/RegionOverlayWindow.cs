@@ -35,7 +35,14 @@ public sealed class RegionOverlayWindow : Window
         Width = virtualBounds.Width / scale;
         Height = virtualBounds.Height / scale;
 
-        _view = new OverlayView(image, bitmap, scale);
+        // The frozen frame can be larger than the window (a Wayland compositor captures at
+        // native resolution while XWayland reports logical pixels). Selection coordinates are
+        // image-local, so derive the image-pixels-per-DIP factor from the actual frame width
+        // instead of assuming it equals the desktop scale.
+        double imageScale = virtualBounds.Width > 0
+            ? scale * image.Width / virtualBounds.Width
+            : scale;
+        _view = new OverlayView(image, bitmap, imageScale);
         RenderOptions.SetBitmapInterpolationMode(_view, BitmapInterpolationMode.None);
         _view.Confirmed += r => { _tcs.TrySetResult(r); Close(); };
         _view.Cancelled += () => { _tcs.TrySetResult(null); Close(); };
@@ -167,13 +174,20 @@ public sealed class OverlayView : Control
         return new Rect(x, y, w, h);
     }
 
+    // The frame is drawn to fill the control exactly, so map DIPs to image pixels from the
+    // live bounds rather than trusting the desktop scale. This keeps selection accurate when
+    // a Wayland capture is at native resolution while XWayland reports logical pixels (or when
+    // the compositor resizes the overlay).
+    private double ImageScaleX => Bounds.Width > 0 ? _imgW / Bounds.Width : _scale;
+    private double ImageScaleY => Bounds.Height > 0 ? _imgH / Bounds.Height : _scale;
+
     private ScreenRect SelRectImage()
     {
         var r = SelRectDip();
-        int x = (int)Math.Round(r.X * _scale);
-        int y = (int)Math.Round(r.Y * _scale);
-        int w = (int)Math.Round(r.Width * _scale);
-        int h = (int)Math.Round(r.Height * _scale);
+        int x = (int)Math.Round(r.X * ImageScaleX);
+        int y = (int)Math.Round(r.Y * ImageScaleY);
+        int w = (int)Math.Round(r.Width * ImageScaleX);
+        int h = (int)Math.Round(r.Height * ImageScaleY);
         x = Math.Clamp(x, 0, _imgW - 1);
         y = Math.Clamp(y, 0, _imgH - 1);
         w = Math.Clamp(w, 1, _imgW - x);
@@ -244,8 +258,8 @@ public sealed class OverlayView : Control
 
     private void DrawMagnifier(DrawingContext ctx, double cw, double ch)
     {
-        int cxImg = Math.Clamp((int)Math.Round(_cursor.X * _scale), 0, _imgW - 1);
-        int cyImg = Math.Clamp((int)Math.Round(_cursor.Y * _scale), 0, _imgH - 1);
+        int cxImg = Math.Clamp((int)Math.Round(_cursor.X * ImageScaleX), 0, _imgW - 1);
+        int cyImg = Math.Clamp((int)Math.Round(_cursor.Y * ImageScaleY), 0, _imgH - 1);
 
         int srcS = ZoomHalf * 2 + 1;
         double sx = Math.Clamp(cxImg - ZoomHalf, 0, Math.Max(0, _imgW - srcS));
@@ -312,6 +326,9 @@ public sealed class OverlayView : Control
             Convert.ToByte(hex.Substring(5, 2), 16));
 
     /// <summary>Test seam: preset a selection + cursor so Render can be exercised headless.</summary>
+    /// <summary>Test hook: the image-space rectangle the preset selection would crop.</summary>
+    internal ScreenRect SelectionImageRectForTest() => SelRectImage();
+
     internal void PresetForRender(Point cursor, Point start, Point cur)
     {
         _hasCursor = true;

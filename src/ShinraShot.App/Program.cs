@@ -26,7 +26,7 @@ internal static class Program
     public static void Main(string[] args)
     {
         // Give a native Wayland capture backend the chance to register itself before any
-        // backend is created. No-op today (Wayland runs through XWayland); see LinuxWaylandCapture.
+        // backend is created; see LinuxWaylandCapture.
         if (OperatingSystem.IsLinux())
             Platform.Linux.LinuxWaylandCapture.TryRegister();
 
@@ -219,13 +219,33 @@ internal static class Program
             if (s.IsPrimary && s.Scale > 0) scale = s.Scale;
 
         double cw = vb.Width / scale, ch = vb.Height / scale;
-        var view = new OverlayView(frozen, bmp, scale);
+
+        // Match the production overlay: the frozen frame may be at native resolution while
+        // XWayland reports logical pixels, so the image scale is not the desktop scale.
+        double imageScale = vb.Width > 0 ? scale * frozen.Width / vb.Width : scale;
+        var view = new OverlayView(frozen, bmp, imageScale);
         RenderOptions.SetBitmapInterpolationMode(view, BitmapInterpolationMode.None);
         view.PresetForRender(new Point(cw * 0.5, ch * 0.46),
                              new Point(cw * 0.30, ch * 0.32),
                              new Point(cw * 0.66, ch * 0.60));
         view.Measure(new Size(cw, ch));
         view.Arrange(new Rect(0, 0, cw, ch));
+
+        // The preset selection spans 36% x 28% of the overlay; the mapped crop must span the
+        // same fraction of the captured frame. This is the regression check for the old code,
+        // which multiplied DIPs by the desktop scale and cropped the wrong region.
+        var sel = view.SelectionImageRectForTest();
+        int expX = (int)Math.Round(frozen.Width * 0.30);
+        int expY = (int)Math.Round(frozen.Height * 0.32);
+        int expW = (int)Math.Round(frozen.Width * 0.36);
+        int expH = (int)Math.Round(frozen.Height * 0.28);
+        int tol = 2;
+        bool ok = Math.Abs(sel.X - expX) <= tol && Math.Abs(sel.Y - expY) <= tol
+                  && Math.Abs(sel.Width - expW) <= tol && Math.Abs(sel.Height - expH) <= tol;
+        Console.Error.WriteLine(
+            $"[overlay-selftest] frame={frozen.Width}x{frozen.Height} " +
+            $"selection={sel.X},{sel.Y} {sel.Width}x{sel.Height} " +
+            $"expected={expX},{expY} {expW}x{expH} -> {(ok ? "ok" : "MISMATCH")}");
 
         var rtb = new RenderTargetBitmap(new PixelSize((int)Math.Round(cw), (int)Math.Round(ch)), new Vector(96, 96));
         rtb.Render(view);
@@ -236,6 +256,7 @@ internal static class Program
         using (var fs = File.Create(outPath)) rtb.Save(fs);
 #pragma warning restore CS0618
         Console.Error.WriteLine($"[overlay-selftest] saved {outPath}");
+        if (!ok) Environment.Exit(1);
     }
 
     private static void RunEditorSelfTest(string[] args)

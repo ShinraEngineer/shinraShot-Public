@@ -89,12 +89,12 @@ Installed-Size: $INSTALLED_KB
 Section: graphics
 Priority: optional
 Depends: libc6, libstdc++6, zlib1g, libfontconfig1, libgl1, libx11-6, libxext6, libxrandr2, libxi6, libxcursor1, libxrender1, libxinerama1, libxcb1, libice6, libsm6
-Recommends: xclip, wl-clipboard
+Recommends: xclip, wl-clipboard, spectacle | grim | gnome-screenshot
 Description: Capture, annotate and share screenshots
  ShinraShot is a cross-platform screenshot tool in the Greenshot/Flameshot vein:
  region and full-screen capture with a live magnifier, and an annotation editor
- (arrows, text, highlight, blur/pixelate, step counters). This build targets X11
- and XWayland sessions.
+ (arrows, text, highlight, blur/pixelate, step counters). Supports X11, XWayland,
+ and native Wayland (through spectacle, grim, or gnome-screenshot).
 EOF
 
   local maint="$debroot/DEBIAN/postinst"

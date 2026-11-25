@@ -96,7 +96,16 @@ public partial class App : Application
             var backend = Capture.Backend;
             double scale = PrimaryScale(backend);
 
-            var win = new RegionOverlayWindow(frozen, bmp, backend.VirtualBounds, scale);
+            // XWayland normally supplies the virtual-desktop geometry. On a compositor without
+            // XWayland, fall back to the captured frame's own size so region selection still works.
+            var bounds = backend.VirtualBounds;
+            if (bounds.IsEmpty)
+            {
+                bounds = new ScreenRect(0, 0, frozen.Width, frozen.Height);
+                scale = 1.0;
+            }
+
+            var win = new RegionOverlayWindow(frozen, bmp, bounds, scale);
             var sel = await win.PickAsync();
             if (sel is null) return;   // cancelled
 

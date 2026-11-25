@@ -17,18 +17,17 @@ namespace ShinraShot.Core.Platform;
 public static class PlatformServices
 {
     // Supplied by the UI layer at startup (see RegisterLinuxWaylandBackend). The native
-    // Wayland capture path — org.freedesktop.portal.Screenshot over D-Bus — needs a D-Bus
-    // client and a PNG decoder, both of which live in the App layer (via Avalonia) rather
-    // than in this pure-Core assembly. So rather than Core constructing it, the App pushes a
-    // factory in. Null until something registers one; see the App's LinuxWaylandCapture.
+    // Wayland capture path needs the desktop's screenshot helper and a PNG decoder, both of
+    // which live in the App layer rather than in this pure-Core assembly. So rather than Core
+    // constructing it, the App pushes a factory in. Null until something registers one; see
+    // the App's LinuxWaylandCapture.
     private static Func<ICaptureBackend>? s_linuxWaylandBackendFactory;
 
     /// <summary>
     /// Register a native-Wayland capture backend supplied by the UI layer. Once registered,
     /// <see cref="CreateCaptureBackend"/> prefers it over the X11/XWayland backend on sessions
     /// detected as Wayland (see <see cref="LinuxSession"/>). Until something registers one,
-    /// Wayland sessions keep capturing through XWayland. This is the extension point for a
-    /// future portal backend; nothing is wired to it yet.
+    /// Wayland sessions keep capturing through XWayland.
     /// </summary>
     public static void RegisterLinuxWaylandBackend(Func<ICaptureBackend> factory)
         => s_linuxWaylandBackendFactory = factory ?? throw new ArgumentNullException(nameof(factory));
